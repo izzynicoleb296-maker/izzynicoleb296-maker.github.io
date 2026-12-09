@@ -1,0 +1,138 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Shell Hunt | Isabel Bruschke</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 1rem;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(165deg, #a1ebdf 20%, #d8f3e9 52%, #f8d7a5 53%, #fcebd0);
+            color: #163c3a;
+            font: 1rem/1.5 system-ui, sans-serif;
+        }
+        main {
+            width: min(100%, 33rem);
+            padding: clamp(1rem, 5vw, 2rem);
+            border: 1px solid #d2ad7e;
+            border-radius: 1.5rem;
+            background: #fff9ec;
+            text-align: center;
+            box-shadow: 0 .75rem 2.5rem #50301326;
+        }
+        h1 { margin: 0; font: bold clamp(2.5rem, 9vw, 4rem)/1 Georgia, serif; }
+        .stats { display: flex; justify-content: center; gap: 2rem; margin: 1rem 0; }
+        .stats strong { display: block; font-size: 1.5rem; }
+        #beach { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55rem; }
+        button { font: inherit; cursor: pointer; }
+        button:focus-visible { outline: 3px solid #166363; outline-offset: 3px; }
+        .tile {
+            min-height: 3rem;
+            aspect-ratio: 1.25;
+            border: 1px solid #bf925b;
+            border-radius: .8rem;
+            background: #f3d3a3;
+            color: #795129;
+            font-size: 1.5rem;
+        }
+        .tile:hover:not(:disabled) { background: #ffe5bd; }
+        .tile:disabled { cursor: default; }
+        .tile.dug { background: #ffefd4; }
+        .tile:disabled:not(.dug) { opacity: .55; }
+        #result { min-height: 3em; }
+        #restart { border: 0; border-radius: .65rem; padding: .55rem 1.1rem; background: #17615b; color: white; }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Shell Hunt</h1>
+        <p>Dig in the sand before the tide comes in. Find at least 10 points of treasure in 6 digs.</p>
+        <div class="stats">
+            <div>Points <strong id="score">0</strong></div>
+            <div>Digs left <strong id="digs">6</strong></div>
+        </div>
+        <div id="beach" role="group" aria-label="Dig spots"></div>
+        <p id="result" role="status" aria-atomic="true">Pick a spot to start digging.</p>
+        <button type="button" id="restart">Start a new hunt</button>
+    </main>
+    <script>
+        const shell = { name: 'Shell', icon: '&#128026;', points: 2 };
+        const glass = { name: 'Sea glass', icon: '&#128142;', points: 3 };
+        const star = { name: 'Sea star', icon: '&#11088;', points: 4 };
+        const crab = { name: 'A crab scuttled away', icon: '&#129408;', points: 0 };
+        const sand = { name: 'Just sand', icon: '&#9702;', points: 0 };
+        const finds = [shell, shell, shell, shell, shell, glass, glass, glass, star, star, crab, crab, crab, sand, sand, sand];
+        const beach = document.querySelector('#beach');
+        const scoreDisplay = document.querySelector('#score');
+        const digsDisplay = document.querySelector('#digs');
+        const result = document.querySelector('#result');
+        const restart = document.querySelector('#restart');
+        const goal = 10;
+        let score;
+        let digsLeft;
+
+        function updateStats() {
+            scoreDisplay.textContent = score;
+            digsDisplay.textContent = digsLeft;
+        }
+
+        function dig(tile, find) {
+            tile.disabled = true;
+            tile.classList.add('dug');
+            tile.innerHTML = find.icon;
+            tile.setAttribute('aria-label', find.name);
+            score += find.points;
+            digsLeft--;
+            updateStats();
+
+            const message = find.points ? `${find.name}! +${find.points} points.` : `${find.name}. No points this dig.`;
+            if (digsLeft === 0) {
+                beach.querySelectorAll('button').forEach(button => { button.disabled = true; });
+                const outcome = score >= goal ? 'You reached your treasure goal!' : 'The tide is in!';
+                result.textContent = `${message} ${outcome} Final score: ${score}.`;
+                restart.focus();
+                return;
+            }
+
+            result.textContent = `${message} Score: ${score}. Digs left: ${digsLeft}.`;
+            const nextTile = tile.nextElementSibling;
+            (nextTile && !nextTile.disabled ? nextTile : beach.querySelector('button:not(:disabled)')).focus();
+        }
+
+        function startHunt() {
+            score = 0;
+            digsLeft = 6;
+            updateStats();
+            result.textContent = 'Pick a spot to start digging.';
+            beach.replaceChildren();
+
+            const shuffled = [...finds];
+            for (let index = shuffled.length - 1; index > 0; index--) {
+                const swap = Math.floor(Math.random() * (index + 1));
+                [shuffled[index], shuffled[swap]] = [shuffled[swap], shuffled[index]];
+            }
+
+            shuffled.forEach((find, index) => {
+                const tile = document.createElement('button');
+                tile.type = 'button';
+                tile.className = 'tile';
+                tile.textContent = '?';
+                tile.setAttribute('aria-label', `Dig at spot ${index + 1}`);
+                tile.addEventListener('click', () => dig(tile, find));
+                beach.append(tile);
+            });
+        }
+
+        restart.addEventListener('click', () => {
+            startHunt();
+            beach.firstElementChild.focus();
+        });
+        startHunt();
+    </script>
+</body>
+</html>
